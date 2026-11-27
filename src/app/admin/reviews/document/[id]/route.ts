@@ -23,24 +23,29 @@ export async function GET(
     return new NextResponse("Not found", { status: 404, headers });
   const { data, error } = await actor.client
     .from("verification_documents")
-    .select("storage_path")
+    .select("storage_path,mime_type")
     .eq("id", parsed.data)
     .is("deleted_at", null)
     .maybeSingle();
   if (error || !data)
     return new NextResponse("Document unavailable", { status: 404, headers });
-  const { data: link, error: linkError } = await actor.client.storage
+  if (!["image/jpeg", "image/png", "application/pdf"].includes(data.mime_type))
+    return new NextResponse("Unsupported document type", { status: 415, headers });
+  const { data: file, error: storageError } = await actor.client.storage
     .from("verification")
-    .createSignedUrl(data.storage_path, 60, {
-      download: "verification-document",
-    });
-  if (linkError || !link)
+    .download(data.storage_path);
+  if (storageError || !file)
     return new NextResponse(
       "Document unavailable. Return to reviews and try again.",
       { status: 503, headers },
     );
-  return new NextResponse(null, {
-    status: 303,
-    headers: { ...headers, Location: link.signedUrl },
+  return new NextResponse(file, {
+    headers: {
+      ...headers,
+      "Content-Type": data.mime_type,
+      "Content-Disposition": "inline",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "sandbox; default-src 'none'",
+    },
   });
 }

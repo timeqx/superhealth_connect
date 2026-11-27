@@ -2,9 +2,9 @@ import { PatientDetailsDialog } from "@/features/accounts/presentation/patient-d
 import { requireActor } from "@/server/session";
 import { Pagination, pageNumber } from "@/shared/ui/pagination";
 import { Card, PageTitle } from "@/shared/ui/components";
-import { Button } from "@/shared/ui/button";
+import { DetailDialog } from "@/shared/ui/detail-dialog";
 import { ReviewPanel } from "@/features/accounts/presentation/review-panel";
-import { AdminRequestPanel } from "@/shared/ui/admin-request-panel";
+import { VerificationPreview } from "@/features/accounts/presentation/verification-preview";
 export default async function Reviews({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const { client } = await requireActor(true);
   const page = pageNumber((await searchParams).page);
@@ -41,18 +41,16 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
             <PatientDetailsDialog patientId={p.id} name={`${p.first_name} ${p.last_name}`} />
             <p className="caption">Submission version {p.review_version}</p>
             {p.current_document_id ? (
-              <AdminRequestPanel
-                title={`${p.first_name} ${p.last_name}`}
-                description={`Private verification · Submission version ${p.review_version}`}
+              <DetailDialog
+                key={p.current_document_id}
+                label="Review QC ID"
+                title={`QC ID for ${p.first_name} ${p.last_name}`}
+                description={`Submission version ${p.review_version}`}
               >
-                <Button asChild variant="outline">
-                  <a href={`/admin/reviews/document/${p.current_document_id}`}>
-                    Open private document
-                  </a>
-                </Button>
+                <VerificationPreview documentId={p.current_document_id} />
                 <PatientDetailsDialog patientId={p.id} name={`${p.first_name} ${p.last_name}`} />
                 <ReviewPanel user={p.id} document={p.current_document_id} />
-              </AdminRequestPanel>
+              </DetailDialog>
             ) : (
               <p className="notice">
                 No reviewable document. This account cannot be approved here.
