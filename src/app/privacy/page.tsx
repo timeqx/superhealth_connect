@@ -7,7 +7,7 @@ export default function Privacy() {
         <h2>Information used for your visits</h2>
         <p>
           Account and contact details support account verification, appointment
-          requests, queue updates, and replies to your inquiries. Your QC ID is
+          requests, queue updates, and replies to your inquiries. For a child’s visit, clinic staff can see the child’s name and any birth date or sex at birth you provide. Your QC ID is
           submitted privately for staff to review your account.
         </p>
         <h2>Keep sensitive details private</h2>

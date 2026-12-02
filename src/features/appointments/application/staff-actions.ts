@@ -1,4 +1,5 @@
 "use server";
+import { recipientSchema } from "./request-appointment";
 import { z } from "zod";
 import { getActor } from "@/server/session";
 import { isStaffRole } from "@/features/accounts/domain/roles";
@@ -6,10 +7,10 @@ import { revalidatePath } from "next/cache";
 import { safeError } from "@/shared/lib/errors";
 export async function staffBook(input: unknown) {
   try {
-    const p = z.object({ patient: z.uuid(), slot: z.uuid(), reason: z.string().trim().min(1).max(1000), key: z.uuid() }).parse(input);
+    const p = recipientSchema.safeExtend({ patient: z.uuid(), slot: z.uuid(), reason: z.string().trim().min(1).max(1000), key: z.uuid() }).parse(input);
     const actor = await getActor();
     if (!actor || actor.role !== "admin") throw new Error("FORBIDDEN");
-    const { error } = await actor.client.rpc("staff_request_appointment", { p_patient: p.patient, p_slot: p.slot, p_reason: p.reason, p_key: p.key });
+    const { error } = await actor.client.rpc("staff_request_appointment", { p_patient: p.patient, p_child_name: p.childName ?? null, p_child_birth_date: p.childBirthDate ?? null, p_child_sex_at_birth: p.childSexAtBirth ?? null, p_slot: p.slot, p_reason: p.reason, p_key: p.key });
     if (error) throw error;
     for (const path of ["/admin", "/admin/book", "/admin/history", "/patient/appointments"]) revalidatePath(path);
     return { ok: true, message: "Request created. Review and approve it in Appointment requests to schedule the visit." };

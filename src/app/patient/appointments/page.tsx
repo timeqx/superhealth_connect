@@ -1,3 +1,4 @@
+import { childVisitDetails } from "@/features/appointments/domain/child-details";
 import Form from "next/form";
 import { requireActor } from "@/server/session";
 import { Pagination, pageNumber } from "@/shared/ui/pagination";
@@ -17,7 +18,7 @@ export default async function Appointments({ searchParams }: { searchParams: Pro
   let query = client
     .from("appointments")
     .select(
-      "id,public_reference,status,updated_at,decision_reason,suggested:service_slots!appointments_suggested_slot_id_fkey(starts_at,services(name)),service_slots!appointments_slot_id_fkey(starts_at,services(name))",
+      "id,child_name,child_birth_date,child_sex_at_birth,public_reference,status,updated_at,decision_reason,suggested:service_slots!appointments_suggested_slot_id_fkey(starts_at,services(name)),service_slots!appointments_slot_id_fkey(starts_at,services(name))",
       { count: "exact" },
     )
     .eq("patient_id", user.id)
@@ -43,7 +44,7 @@ export default async function Appointments({ searchParams }: { searchParams: Pro
           } | null;
           return (
             <article className="visit-row" key={`${a.id}:${a.updated_at}`}>
-              <div className="record-summary"><h2>{slot?.services?.name || "Your visit"}</h2><p>Reference {a.public_reference}</p></div>
+              <div className="record-summary"><h2>{slot?.services?.name || "Your visit"}</h2>{a.child_name && <><p>For your child · {a.child_name}</p>{(a.child_birth_date || a.child_sex_at_birth) && <p className="caption">{childVisitDetails(a.child_birth_date, a.child_sex_at_birth, slot?.starts_at)}</p>}</>}<p>Reference {a.public_reference}</p></div>
               <div>{slot?.starts_at && <><strong>{formatDate(slot.starts_at)}</strong><p>{formatTime(slot.starts_at)} &middot; Philippine time</p></>}</div>
               <AppointmentStatusBadge status={a.status} />
               <div className="visit-actions">{["pending", "scheduled"].includes(a.status) && <ManageVisit id={a.id} expected={a.updated_at} asOf={new Date().toISOString()} />}</div>

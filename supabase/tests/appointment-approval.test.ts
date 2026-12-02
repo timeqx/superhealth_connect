@@ -57,6 +57,9 @@ beforeAll(async () => {
     "202611160001_appointment_time_slots.sql",
     "202611180001_staff_roles.sql",
     "202611180002_staff_account_management.sql",
+    "202611180003_staff_appointment_cancellation.sql",
+    "20261202070825_child_appointments.sql",
+    "20261202073146_child_visit_details.sql",
   ]) await db.exec(readFileSync(`supabase/migrations/${name}`, "utf8"));
   for (const id of [staff, ...patients]) await db.query("insert into auth.users values($1,now())", [id]);
   await db.query("update public.user_roles set role='admin' where user_id=$1", [staff]);
@@ -66,6 +69,60 @@ beforeAll(async () => {
 afterAll(async () => db.close());
 
 describe("staff appointment approval and patient visibility (embedded PostgreSQL)", () => {
+  it("books individual family members under the verified parent and reserves one place each", async () => {
+    const { slot, service } = await createSlot(3);
+    const parent = patients[0];
+    expect(await request(parent, slot)).toMatchObject({ child_name: null });
+    const sql = "select public.request_appointment($1,$2,$3) as value";
+    const key = randomUUID();
+    const child = (await db.query<{ value: Appointment }>(sql, [slot, key, "  Ariel  Cruz "])).rows[0].value;
+    expect(child).toMatchObject({ patient_id: parent, child_name: "Ariel Cruz", status: "pending" });
+    expect((await db.query<{ value: Appointment }>(sql, [slot, key, "Ariel Cruz"])).rows[0].value.id).toBe(child.id);
+    await expect(db.query(sql, [slot, key, "Alex Cruz"])).rejects.toThrow("CONFLICT");
+    await expect(db.query(sql, [slot, randomUUID(), "ARIEL CRUZ"])).rejects.toThrow("DUPLICATE_REQUEST");
+    await expect(db.query(sql, [slot, randomUUID(), "   "])).rejects.toThrow("INVALID_CHILD_NAME");
+    await actor(staff);
+    const sibling = await db.query<{ value: Appointment }>(
+      "select public.staff_request_appointment($1,$2,'Parent requested help',$3,$4) as value",
+      [parent, slot, randomUUID(), "Alex Cruz"],
+    );
+    expect(sibling.rows[0].value).toMatchObject({ patient_id: parent, child_name: "Alex Cruz" });
+    await actor(patients[1]);
+    expect((await db.query("select id from public.appointments where id=$1", [child.id])).rows).toHaveLength(0);
+    await expect(db.query(sql, [slot, randomUUID(), "Another child"])).rejects.toThrow("SLOT_FULL");
+
+    await db.exec("reset role");
+    const target = randomUUID();
+    await db.query(`insert into public.service_slots(id,service_id,starts_at,ends_at,capacity)
+      select $1,service_id,starts_at+interval '1 hour',ends_at+interval '1 hour',3 from public.service_slots where id=$2`, [target, slot]);
+    await request(parent, target);
+    await db.query("select public.change_appointment($1,'reschedule',$2,$3,null,$4)", [child.id, randomUUID(), child.updated_at, target]);
+    expect((await db.query("select patient_id,child_name,slot_id from public.appointments where id=$1", [child.id])).rows[0])
+      .toEqual({ patient_id: parent, child_name: "Ariel Cruz", slot_id: target });
+    expect((await db.query<{ remaining: number }>("select remaining from public.slot_availability($1) where id=$2", [service, slot])).rows[0].remaining).toBe(1);
+  });
+
+  it("validates optional child demographics and includes them in booking retries", async () => {
+    const { slot } = await createSlot();
+    await actor(patients[0]);
+    const sql = "select public.request_appointment($1,$2,$3,$4,$5) as value";
+    await expect(db.query(sql, [slot, randomUUID(), null, "2020-05-01", null])).rejects.toThrow("child_details_require_name");
+    await expect(db.query(sql, [slot, randomUUID(), "Ariel", "9999-01-01", null])).rejects.toThrow("child_birth_date_valid");
+    await expect(db.query(sql, [slot, randomUUID(), "Ariel", null, "invalid"])).rejects.toThrow("child_sex_at_birth_valid");
+    const key = randomUUID();
+    const args = [slot, key, "Ariel", "2020-05-01", "Female"];
+    const booked = (await db.query<{ value: Appointment }>(sql, args)).rows[0].value;
+    expect(booked).toMatchObject({ child_birth_date: "2020-05-01", child_sex_at_birth: "Female", patient_id: patients[0] });
+    expect((await db.query<{ value: Appointment }>(sql, args)).rows[0].value.id).toBe(booked.id);
+    await expect(db.query(sql, [slot, key, "Ariel", "2020-05-02", "Female"])).rejects.toThrow("CONFLICT");
+    await actor(staff);
+    const staffBooking = await db.query<{ value: Appointment }>(
+      "select public.staff_request_appointment($1,$2,'Parent requested help',$3,'Alex',$4,null) as value",
+      [patients[0], slot, randomUUID(), "2023-01-31"],
+    );
+    expect(staffBooking.rows[0].value).toMatchObject({ child_birth_date: "2023-01-31", child_sex_at_birth: null });
+  });
+
   it("keeps a new request pending and refuses self-approval or check-in before staff approval", async () => {
     const { slot } = await createSlot();
     const appointment = await request(patients[0], slot);

@@ -1,5 +1,6 @@
 "use server";
 
+import { childVisitDetails } from "@/features/appointments/domain/child-details";
 import { getActor } from "@/server/session";
 import { isStaffRole } from "../domain/roles";
 
@@ -16,13 +17,14 @@ export async function getPatientDetails(patientId: string, page = 1) {
     if (profileError) throw profileError;
     if (!profile) return { ok: false as const, message: "Patient details are unavailable." };
     const { data, error, count } = await actor.client.from("appointments")
-      .select("id,public_reference,status,decision_reason,requested_at,service_slots!appointments_slot_id_fkey(starts_at,ends_at,services(name))", { count: "exact" })
+      .select("id,child_name,child_birth_date,child_sex_at_birth,public_reference,status,decision_reason,requested_at,service_slots!appointments_slot_id_fkey(starts_at,ends_at,services(name))", { count: "exact" })
       .eq("patient_id", patientId).order("requested_at", { ascending: false }).order("id")
       .range((page - 1) * 10, page * 10 - 1);
     if (error) throw error;
     const appointments = (data ?? []).map(row => {
       const slot = row.service_slots as unknown as { starts_at: string; ends_at: string; services: { name: string } | null } | null;
-      return { id: row.id as string, reference: row.public_reference as string, status: row.status as string,
+      return { id: row.id as string, childName: row.child_name as string | null,
+        childDetails: childVisitDetails(row.child_birth_date, row.child_sex_at_birth, slot?.starts_at), reference: row.public_reference as string, status: row.status as string,
         reason: row.decision_reason as string | null, requestedAt: row.requested_at as string,
         service: slot?.services?.name ?? "Service unavailable", startsAt: slot?.starts_at, endsAt: slot?.ends_at };
     });

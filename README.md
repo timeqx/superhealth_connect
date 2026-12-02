@@ -92,6 +92,12 @@ selected file is submitted after email confirmation; a skipped file can be uploa
 from the profile. Patients can sign in after email confirmation, while appointment requests
 remain blocked until an admin approves the QC ID.
 
+An approved parent can select **My child** when booking and enter the child’s full
+name. Date of birth and sex at birth are optional. A birth date lets clinic staff
+see the child’s age on the visit date. The child needs no separate account or ID.
+Each attendee uses one place in the session. Apply the migrations through
+`20261202073146_child_visit_details.sql` before deploying this booking form.
+
 The application has three roles: `patient`, `staff`, and `admin`. Staff and admins
 share `/staff/sign-in` and the same `/admin` portal. Staff can access Requests,
 Queue, Inquiries, and Reports. Admins can access every existing portal tab,

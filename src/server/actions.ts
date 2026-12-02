@@ -49,7 +49,7 @@ export async function book(input: unknown): Promise<ActionResult> {
       redirectTo: "/patient/appointments",
     };
   } catch (error) {
-    return { ok: false, message: safeError(error) };
+    return { ok: false, message: error instanceof z.ZodError ? error.issues[0].message : safeError(error) };
   }
 }
 export async function cancelAppointment(input: unknown): Promise<ActionResult> {

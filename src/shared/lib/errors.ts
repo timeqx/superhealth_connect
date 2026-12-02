@@ -12,8 +12,12 @@ const messages: Record<string, string> = {
     "This session already has appointment records. Keep its hours and use the appointment rescheduling workflow to move visits.",
   INVALID_TRANSITION:
     "This record has already moved to another state. Refresh to see its current status.",
+  child_birth_date_valid: "Enter a valid birth date on or before today.",
+  child_sex_at_birth_valid: "Choose a listed sex at birth or leave it blank.",
+  child_details_require_name: "Enter the child’s name to add child details.",
+  INVALID_CHILD_NAME: "Enter the child’s full name (up to 160 characters).",
   DUPLICATE_REQUEST:
-    "You already have a request for this session. Check your appointments.",
+    "This patient already has a request for this session. Check your appointments.",
   CONFLICT:
     "This record changed or the desk is busy. Refresh before making another change.",
   NOT_CONFIGURED:

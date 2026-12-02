@@ -58,6 +58,8 @@ export function PatientDetailsDialog({ patientId, name = "Patient", asName = fal
             {!result.appointments.length && <p>No appointments found.</p>}
             {result.appointments.map(visit => <article className="card" key={visit.id}>
               <div className="row"><h4>{visit.service}</h4><AppointmentStatusBadge status={visit.status} /></div>
+              {visit.childName && <p>Child visit · {visit.childName}</p>}
+              {visit.childDetails && <p className="caption">{visit.childDetails}</p>}
               <p className="caption">{visit.reference}</p>
               <p>{visit.startsAt ? `${formatDate(visit.startsAt)} · ${formatTime(visit.startsAt)}${visit.endsAt ? `–${formatTime(visit.endsAt)}` : ""}` : "Session details unavailable"}</p>
               <p className="caption">Requested {formatDate(visit.requestedAt)}</p>

@@ -1,3 +1,4 @@
+import { childVisitDetails } from "@/features/appointments/domain/child-details";
 import { requireStaffActor } from "@/server/session";
 import Link from "next/link";
 import { PageTitle } from "@/shared/ui/components";
@@ -16,7 +17,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   if (overdue?.error) throw new Error("Review deadlines could not be loaded.");
   const { data, error, count } = await client
     .from("appointments")
-    .select("id,patient_id,public_reference,status,updated_at,profiles!appointments_patient_id_fkey(first_name,last_name),service_slots!appointments_slot_id_fkey(starts_at,ends_at,services(name))", { count: "exact" })
+    .select("id,patient_id,child_name,child_birth_date,child_sex_at_birth,public_reference,status,updated_at,profiles!appointments_patient_id_fkey(first_name,last_name),service_slots!appointments_slot_id_fkey(starts_at,ends_at,services(name))", { count: "exact" })
     .eq("status", "pending")
     .order("created_at")
     .order("id")
@@ -26,6 +27,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     const profile = row.profiles as unknown as { first_name: string; last_name: string } | null;
     const slot = row.service_slots as unknown as { starts_at: string; ends_at: string; services: { name: string } | null } | null;
     return { id: row.id, patientId: row.patient_id, public_reference: row.public_reference, status: row.status, updated_at: row.updated_at,
+      childName: row.child_name,
+      childDetails: childVisitDetails(row.child_birth_date, row.child_sex_at_birth, slot?.starts_at),
       patientName: profile ? `${profile.first_name} ${profile.last_name}` : "Patient details unavailable",
       serviceName: slot?.services?.name, startsAt: slot?.starts_at, endsAt: slot?.ends_at };
   });

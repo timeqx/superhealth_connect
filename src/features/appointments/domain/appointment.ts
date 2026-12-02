@@ -1,3 +1,5 @@
+import type { ChildDetails } from "./child-details";
+
 export const appointmentStates = [
   "pending",
   "scheduled",
@@ -48,6 +50,7 @@ export type Appointment = {
   id: string;
   public_reference: string;
   patient_id: string;
+  child_name: string | null;
   slot_id: string;
   status: AppointmentState;
   updated_at: string;
@@ -70,5 +73,6 @@ export interface AppointmentRepository {
   request(
     slotId: string,
     idempotencyKey: string,
+    recipient: Partial<ChildDetails>,
   ): Promise<{ id: string; public_reference: string }>;
 }

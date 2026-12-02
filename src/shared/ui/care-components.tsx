@@ -57,12 +57,14 @@ export function AppointmentCard({
   startsAt,
   status,
   reason,
+  childName,
 }: {
   reference: string;
   service: string;
   startsAt?: string;
   status: string;
   reason?: string | null;
+  childName?: string | null;
 }) {
   return (
     <Card className="appointment-card">
@@ -92,7 +94,7 @@ export function AppointmentCard({
         <span>
           Reference <strong>{reference}</strong>
         </span>
-        <span>Personal visit</span>
+        <span>{childName ? `For your child · ${childName}` : "Personal visit"}</span>
       </div>
       {reason && <p className="notice">{reason}</p>}
       {status === "pending" && (

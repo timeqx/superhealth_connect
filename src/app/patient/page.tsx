@@ -7,7 +7,7 @@ export default async function PatientHome() {
   const { data, error } = await client
     .from("appointments")
     .select(
-      "id,public_reference,status,decision_reason,service_slots!appointments_slot_id_fkey(starts_at,services(name))",
+      "id,child_name,public_reference,status,decision_reason,service_slots!appointments_slot_id_fkey(starts_at,services(name))",
     )
     .eq("patient_id", user.id)
     .in("status", ["pending", "scheduled", "checked_in", "in_service"])
@@ -40,6 +40,7 @@ export default async function PatientHome() {
               service={active.service_slots?.services?.name || "Your visit"}
               startsAt={active.service_slots?.starts_at}
               status={active.status}
+              childName={active.child_name}
               reason={active.decision_reason}
             />
           ) : (

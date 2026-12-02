@@ -1,4 +1,6 @@
 "use client";
+import { selfVisit, childVisitDetails } from "../domain/child-details";
+import { AppointmentRecipient } from "./appointment-recipient";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Slot } from "../domain/appointment";
@@ -95,6 +97,8 @@ export function BookingForm({
   service: string;
   asOf: string;
 }) {
+  const [recipient, setRecipient] = useState(selfVisit);
+  const { childName, childBirthDate, childSexAtBirth } = recipient;
   const [slot, setSlot] = useState("");
   const router = useRouter();
   const [review, setReview] = useState(false);
@@ -126,7 +130,7 @@ export function BookingForm({
               const retryKey = key || crypto.randomUUID();
               setKey(retryKey);
               try {
-                const result = await book({ slotId: slot, key: retryKey });
+                const result = await book({ slotId: slot, key: retryKey, ...recipient });
                 setMessage(result.message);
                 if (result.redirectTo)
                   router.push(result.redirectTo);
@@ -146,22 +150,31 @@ export function BookingForm({
                 : "Select the session time that suits you, such as 8:00–9:00 AM or 9:00–10:00 AM. All times are Philippine time."}
             </p>
             {!review ? (
-              <SlotPicker
-                slots={slots}
-                value={slot}
-                asOf={asOf}
-                onChange={(id) => {
-                  setSlot(id);
+              <>
+                <AppointmentRecipient recipient={recipient} today={manilaDate(asOf)} onChange={details => {
+                  setRecipient(details);
                   setKey("");
                   setMessage("");
-                }}
-              />
+                }} />
+                <SlotPicker
+                  slots={slots}
+                  value={slot}
+                  asOf={asOf}
+                  onChange={(id) => {
+                    setSlot(id);
+                    setKey("");
+                    setMessage("");
+                  }}
+                />
+              </>
             ) : (
               <>
                 <div className="visit-date">
                   <CalendarDays size={24} />
                   <div>
                     <strong>{service}</strong>
+                    <p>{childName === null ? "For myself" : `For my child · ${childName.trim()}`}</p>
+                    {(childBirthDate || childSexAtBirth) && <p>{childVisitDetails(childBirthDate, childSexAtBirth, selected?.starts_at)}</p>}
                     <p>
                       {selected &&
                         `${formatDate(selected.starts_at)} · ${formatTime(selected.starts_at)}–${formatTime(selected.ends_at)}`}
@@ -194,7 +207,7 @@ export function BookingForm({
                   disabled={pending}
                   onClick={() => setReview(false)}
                 >
-                  Change session
+                  Edit request
                 </Button>
               )}
             </div>
@@ -204,6 +217,8 @@ export function BookingForm({
           <p className="eyebrow">YOUR VISIT SUMMARY</p>
           <h2>{service}</h2>
           <dl>
+            <dt>Appointment for</dt>
+            <dd>{childName === null ? "Myself" : childName.trim() || "My child"}</dd>
             <dt>Date</dt>
             <dd>
               {selected

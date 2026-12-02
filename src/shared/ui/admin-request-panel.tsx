@@ -19,6 +19,8 @@ export type StaffRequest = {
   status: string;
   updated_at?: string;
   patientName?: string;
+  childName?: string | null;
+  childDetails?: string;
   serviceName?: string;
   startsAt?: string;
   endsAt?: string;
@@ -73,7 +75,7 @@ export function RequestTable({
   const busy = useRef(false);
   const retryKeys = useRef(new Map<string, string>());
   const filtered = requests.filter(r => (!completed.has(r.id) || completed.get(r.id) !== r.updated_at) && r.status === "pending" &&
-    [r.public_reference, r.patientName, r.serviceName].some(value => value?.toLowerCase().includes(search.trim().toLowerCase())),
+    [r.public_reference, r.childName, r.patientName, r.serviceName].some(value => value?.toLowerCase().includes(search.trim().toLowerCase())),
   );
   const eligible = filtered.filter(r => r.updated_at);
   const chosen = eligible.filter(r => selected.get(r.id) === r.updated_at);
@@ -177,7 +179,7 @@ export function RequestTable({
                   <td className="request-reference-cell">
                     <strong>{r.public_reference}</strong>
                   </td>
-                  <td className="request-patient-cell">{r.patientId ? <PatientDetailsDialog patientId={r.patientId} name={r.patientName} asName /> : <strong>{r.patientName || "Patient"}</strong>}<p>{r.serviceName || "Service details in review"}</p></td>
+                  <td className="request-patient-cell">{r.childName && <><strong>Child · {r.childName}</strong><br />Parent · </>}{r.patientId ? <PatientDetailsDialog patientId={r.patientId} name={r.patientName} asName /> : <strong>{r.patientName || "Patient"}</strong>}<p>{r.serviceName || "Service details in review"}</p></td>
                   <td className="request-time-cell">{r.startsAt ? <><strong>{formatDate(r.startsAt)}</strong><p>{formatTime(r.startsAt)}{r.endsAt ? `–${formatTime(r.endsAt)}` : ""}</p></> : "See details"}</td>
                   <td className="request-status-cell">
                     <AppointmentStatusBadge status={r.status} />
@@ -190,7 +192,8 @@ export function RequestTable({
                       disabled={pending}
                     >
                       <AppointmentStatusBadge status={r.status} />
-                      {r.patientName && <div><p className="eyebrow">PATIENT</p><h3>{r.patientName}</h3></div>}
+                      {r.childName && <div><p className="eyebrow">CHILD</p><h3>{r.childName}</h3>{r.childDetails && <p>{r.childDetails}</p>}</div>}
+                      {r.patientName && <div><p className="eyebrow">{r.childName ? "PARENT" : "PATIENT"}</p><h3>{r.patientName}</h3></div>}
                       {r.patientId && <PatientDetailsDialog patientId={r.patientId} name={r.patientName} />}
                       {r.serviceName && <div><p className="eyebrow">SERVICE</p><h3>{r.serviceName}</h3></div>}
                       {r.startsAt && <p>{formatDate(r.startsAt)} · {formatTime(r.startsAt)}{r.endsAt ? `–${formatTime(r.endsAt)}` : ""} · Philippine time</p>}
